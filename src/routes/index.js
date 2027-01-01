@@ -3,6 +3,13 @@ const { html } = require("hono/html");
 const layout = require("../layout");
 const { PrismaClient } = require("@prisma/client");
 const prisma = new PrismaClient({ log: ["query"] });
+// 練習問題：時間表記をYYYY/MM/DD HH:mm 形式にする
+const dayjs = require('dayjs');
+const utc = require('dayjs/plugin/utc');
+const timezone = require('dayjs/plugin/timezone');
+dayjs.extend(utc);
+dayjs.extend(timezone);
+dayjs.tz.setDefault('Asia/Tokyo');
 
 const app = new Hono();
 
@@ -21,7 +28,7 @@ function scheduleTable(schedules) {
                 ${schedule.scheduleName}
               </a>
             </td>
-            <td>${schedule.updatedAt}</td>
+            <td>${schedule.formattedUpdatedAt}</td>
           </tr>
         `,
       )}
@@ -37,6 +44,10 @@ app.get("/", async (c) => {
       orderBy: { updatedAt: "desc" },
     })
     : [];
+    // 練習問題：時間表記をYYYY/MM/DD HH:mm 形式にする
+    schedules.forEach((schedule) => {
+    schedule.formattedUpdatedAt = dayjs(schedule.updatedAt).tz().format('YYYY/MM/DD HH:mm');
+  });
 
   return c.html(
     layout(
